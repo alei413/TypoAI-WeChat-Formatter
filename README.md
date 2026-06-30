@@ -27,8 +27,8 @@ npm -v
 ## 下载并运行
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/wechat-formatter.git
-cd wechat-formatter
+git clone https://github.com/alei413/TypoAI-WeChat-Formatter.git
+cd TypoAI-WeChat-Formatter
 npm install
 npm run dev
 ```

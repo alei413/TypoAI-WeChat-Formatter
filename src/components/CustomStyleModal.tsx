@@ -3,7 +3,7 @@ import { C, inputCls } from "../constants";
 import { IcnCheck, IcnUpload, IcnX } from "../icons";
 import type { Template } from "../data/templates";
 
-const GEMINI_KEY_STORAGE = "geminiVisionApiKey";
+const QWEN_KEY_STORAGE = "qwenVisionApiKey";
 
 async function fileToCompressedDataUrl(file: File) {
   const raw = await new Promise<string>((resolve, reject) => {
@@ -20,9 +20,9 @@ async function fileToCompressedDataUrl(file: File) {
     img.src = raw;
   });
 
-  const maxSide = 1800;
+  const maxSide = 1600;
   const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
-  if (scale === 1 && raw.length < 6 * 1024 * 1024) return raw;
+  if (scale === 1 && raw.length < 2_400_000) return raw;
 
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(image.width * scale));
@@ -30,7 +30,16 @@ async function fileToCompressedDataUrl(file: File) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return raw;
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.86);
+  let quality = 0.82;
+  let compressed = canvas.toDataURL("image/jpeg", quality);
+  while (compressed.length > 2_400_000 && quality > 0.5) {
+    quality -= 0.08;
+    compressed = canvas.toDataURL("image/jpeg", quality);
+  }
+  if (compressed.length > 2_900_000) {
+    throw new Error("图片压缩后仍超过 2MB，请裁剪后重试");
+  }
+  return compressed;
 }
 
 export default function CustomStyleModal({
@@ -47,7 +56,7 @@ export default function CustomStyleModal({
   onClose: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem(GEMINI_KEY_STORAGE) || "");
+  const [apiKey, setApiKey] = useState(() => sessionStorage.getItem(QWEN_KEY_STORAGE) || "");
   const [previewImage, setPreviewImage] = useState(customTemplate?.previewImage || "");
   const [loading, setLoading] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -77,7 +86,7 @@ export default function CustomStyleModal({
   const testConnection = async () => {
     if (!apiKey.trim()) {
       setTestStatus("error");
-      setTestMessage("请先填写 Gemini API Key");
+      setTestMessage("请先填写阿里云百炼 API Key");
       return;
     }
 
@@ -85,22 +94,22 @@ export default function CustomStyleModal({
     setTestStatus("idle");
     setTestMessage("");
     try {
-      localStorage.setItem(GEMINI_KEY_STORAGE, apiKey.trim());
-      const res = await fetch("/api/test-gemini", {
+      sessionStorage.setItem(QWEN_KEY_STORAGE, apiKey.trim());
+      const res = await fetch("/api/test-qwen", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-gemini-api-key": apiKey.trim(),
+          "x-qwen-api-key": apiKey.trim(),
         },
         body: JSON.stringify({}),
       });
       const data = (await res.json()) as { ok?: boolean; model?: string; error?: string };
-      if (!res.ok || data.error || !data.ok) throw new Error(data.error || "Gemini 连接失败");
+      if (!res.ok || data.error || !data.ok) throw new Error(data.error || "Qwen-VL 连接失败");
       setTestStatus("success");
-      setTestMessage(`连接成功，模型 ${data.model || "gemini-2.0-flash"} 可用`);
+      setTestMessage(`连接成功，模型 ${data.model || "qwen-vl-plus"} 可用`);
     } catch (e: any) {
       setTestStatus("error");
-      setTestMessage(e.message || "Gemini 连接失败");
+      setTestMessage(e.message || "Qwen-VL 连接失败");
     } finally {
       setTesting(false);
     }
@@ -112,19 +121,19 @@ export default function CustomStyleModal({
       return;
     }
     if (!apiKey.trim()) {
-      setError("请填写 Gemini API Key，或在服务端配置 GEMINI_API_KEY");
+      setError("请填写阿里云百炼 API Key，或在服务端配置 QWEN_API_KEY");
       return;
     }
 
     setLoading(true);
     setError("");
     try {
-      localStorage.setItem(GEMINI_KEY_STORAGE, apiKey.trim());
+      sessionStorage.setItem(QWEN_KEY_STORAGE, apiKey.trim());
       const res = await fetch("/api/analyze-style-image", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-gemini-api-key": apiKey.trim(),
+          "x-qwen-api-key": apiKey.trim(),
         },
         body: JSON.stringify({ imageDataUrl: previewImage }),
       });
@@ -265,7 +274,7 @@ export default function CustomStyleModal({
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <label style={{ display: "block" }}>
                 <span style={{ display: "block", fontSize: 12, color: C.textMuted, marginBottom: 6 }}>
-                  Gemini API Key
+                  阿里云百炼 API Key（Qwen-VL）
                 </span>
                 <input
                   type="password"
@@ -275,7 +284,7 @@ export default function CustomStyleModal({
                     setTestStatus("idle");
                     setTestMessage("");
                   }}
-                  placeholder="AIza..."
+                  placeholder="sk-..."
                   style={inputCls}
                 />
               </label>
@@ -406,7 +415,7 @@ export default function CustomStyleModal({
               )}
 
               <div style={{ fontSize: 11, color: C.textFaint, lineHeight: 1.7 }}>
-                当前版本每个浏览器只保存 1 个自定义模板。再次提炼会覆盖旧模板。
+                API Key 仅保存在当前浏览器会话。每个浏览器只保存 1 个自定义模板，再次提炼会覆盖旧模板。
               </div>
             </div>
           </div>

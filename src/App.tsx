@@ -182,8 +182,12 @@ export default function App() {
   const [urlInput, setUrlInput] = useState("");
   const [extracting, setExtracting] = useState(false);
   const [extractError, setExtractError] = useState("");
-  const [deepseekApiKey, setDeepseekApiKeyState] = useState(() => localStorage.getItem("deepseekApiKey") || "");
-  const setDeepseekApiKey = (v: string) => { setDeepseekApiKeyState(v); localStorage.setItem("deepseekApiKey", v); };
+  const [deepseekApiKey, setDeepseekApiKeyState] = useState(() => sessionStorage.getItem("deepseekApiKey") || "");
+  const setDeepseekApiKey = (v: string) => {
+    setDeepseekApiKeyState(v);
+    if (v.trim()) sessionStorage.setItem("deepseekApiKey", v);
+    else sessionStorage.removeItem("deepseekApiKey");
+  };
   const articleAuthor = "TypoAI";
   const [articleDate] = useState(() =>
     new Date().toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" })
@@ -428,11 +432,6 @@ export default function App() {
       setExtracting(false);
     }
   };
-
-  const getCurrentHtml = useCallback(() => {
-    const el = getActiveRef().current;
-    return isEditing && el ? el.innerHTML : outputHtml;
-  }, [getActiveRef, isEditing, outputHtml]);
 
   // 复制时克隆 DOM，去掉 header meta，优先用 ClipboardItem 保留背景色
   const copy = async () => {

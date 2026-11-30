@@ -77,6 +77,7 @@ export default function SettingsDrawer({
             <Hint>
               platform.deepseek.com → API Keys → 创建 API Key
             </Hint>
+            <Hint>API Key 仅保存在当前浏览器会话，关闭标签页后清除。</Hint>
           </Section>
         </div>
       </div>

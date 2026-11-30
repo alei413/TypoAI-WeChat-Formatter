@@ -1,16 +1,16 @@
 # TypoAI WeChat Formatter
 
-一个本地运行的微信公众号排版工具。粘贴文章内容后，可以选择内置排版样式，或上传参考排版截图生成一个自定义样式，再由 AI 输出适合复制到公众号编辑器的 HTML 排版。
+一个可本地运行、也可免费部署到 EdgeOne Pages 的微信公众号排版工具。粘贴文章内容后，可以选择内置排版样式，或上传参考排版截图生成一个自定义样式，再由 AI 输出适合复制到公众号编辑器的 HTML 排版。
 
 ## 功能
 
 - 粘贴文章正文或 URL 提取正文
 - 多种内置公众号排版样式
-- 上传参考排版图，使用 Gemini 提炼自定义样式
+- 上传参考排版图，使用阿里云百炼 Qwen-VL 提炼自定义样式
 - 使用 DeepSeek 生成排版 HTML
 - 复制排版内容后粘贴到微信公众号编辑器
 - 桌面/手机预览切换
-- 本地保存 API Key 和自定义样式
+- API Key 仅保存在当前浏览器会话，自定义样式保存在浏览器本地
 
 ## 环境要求
 
@@ -65,22 +65,22 @@ http://localhost:5175
 DEEPSEEK_API_KEY=你的_key npm run dev
 ```
 
-### Gemini API Key
+### 阿里云百炼 API Key
 
-用于“自定义样式”里的参考图识别和风格提炼。
+用于“自定义样式”里的参考图识别和风格提炼，默认模型为 `qwen-vl-plus`。
 
-方式一：点击“自定义样式”，在弹窗里填写 `Gemini API Key`，然后点击“测试连接”。
+方式一：点击“自定义样式”，在弹窗里填写阿里云百炼 API Key，然后点击“测试连接”。
 
 方式二：在 Terminal 启动时传入环境变量：
 
 ```bash
-GEMINI_API_KEY=你的_key npm run dev
+QWEN_API_KEY=你的_key npm run dev
 ```
 
 两个 Key 可以同时传入：
 
 ```bash
-DEEPSEEK_API_KEY=你的_deepseek_key GEMINI_API_KEY=你的_gemini_key npm run dev
+DEEPSEEK_API_KEY=你的_deepseek_key QWEN_API_KEY=你的_qwen_key npm run dev
 ```
 
 ## 生产模式运行
@@ -109,7 +109,7 @@ npm run start
 
 1. 点击“自定义样式”。
 2. 上传一张参考排版截图。
-3. 填写 Gemini API Key。
+3. 填写阿里云百炼 API Key。
 4. 点击“测试连接”确认 Key 可用。
 5. 点击“提炼并保存自定义样式”。
 6. 返回主界面后选择“自定义样式”生成排版。
@@ -122,14 +122,14 @@ npm run start
 
 说明生成排版时没有可用的 DeepSeek Key。请在设置里填写，或用环境变量启动。
 
-### Gemini 测试连接失败
+### Qwen-VL 测试连接失败
 
 检查：
 
 - API Key 是否正确
-- Gemini API 是否已启用
-- 当前网络是否能访问 Google Gemini API
-- Key 是否有 `gemini-2.0-flash` 模型权限
+- 阿里云百炼服务是否已开通
+- Key 所属地域是否支持兼容模式接口
+- Key 是否有 `qwen-vl-plus` 模型权限
 
 ### 复制到公众号后部分样式丢失
 
@@ -139,6 +139,8 @@ npm run start
 
 ```text
 server.ts                  Express + Vite 服务和 AI API 代理
+shared/api-handlers.ts     本地服务与 Edge Functions 共用的 API 实现
+functions/                 EdgeOne Pages Functions 路由
 src/App.tsx                主应用
 src/data/templates.ts      内置排版模板 prompt
 src/components/            弹窗、工具按钮和样式选择组件
@@ -147,3 +149,7 @@ src/components/            弹窗、工具按钮和样式选择组件
 ## 注意
 
 不要把真实 API Key 提交到 GitHub。项目已忽略 `.env` 文件，如果需要本地环境变量，可以复制 `.env.example` 为 `.env` 后自行填写。
+
+## 免费在线部署
+
+项目已适配腾讯云 EdgeOne Pages 免费方案。构建命令为 `npm run build`，输出目录为 `dist`，详细步骤见 [DEPLOY_EDGEONE.md](./DEPLOY_EDGEONE.md)。
